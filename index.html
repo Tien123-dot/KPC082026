@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Báo cáo Tồn kho kém phẩm chất – Tháng 08/2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --maroon:#8B100A; --yellow:#FFE000; --ink:#1f2023; --paper:#faf8f4;
+    --line:#e4ddd2; --muted:#6b6459; --warn:#b5372f;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; font-family:'Segoe UI', Roboto, Arial, sans-serif; background:var(--paper); color:var(--ink); padding:28px 32px 48px; }
+  h1{ font-size:24px; margin:0 0 4px; }
+  h2{ font-size:16px; margin:0 0 4px; color:var(--ink); }
+  .eyebrow{ font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:var(--maroon); font-weight:700; margin-bottom:6px; }
+  .main-sub{ color:var(--muted); font-size:13px; margin-bottom:8px; }
+  .header-meta{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-top:16px; }
+  .meta-pill{
+    background:#fff; border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px; display:flex; flex-direction:column; gap:4px;
+    box-shadow:0 1px 4px rgba(0,0,0,.06);
+    transition: box-shadow .15s, border-color .15s;
+  }
+  .meta-pill:hover{ box-shadow:0 3px 10px rgba(0,0,0,.10); border-color:#c9b9a8; }
+  .meta-pill .mp-label{ font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); font-weight:600; }
+  .meta-pill b{ font-size:17px; font-weight:800; color:var(--ink); line-height:1.2; }
+  .meta-pill.highlight{ background:var(--maroon); border-color:var(--maroon); }
+  .meta-pill.highlight .mp-label{ color:rgba(255,255,255,.7); }
+  .meta-pill.highlight b{ color:#FFE000; font-size:20px; }
+  .section{ margin-top:38px; }
+  .section-head{ display:flex; align-items:baseline; gap:10px; margin-bottom:4px; }
+  .section-num{ display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:var(--maroon); color:#fff; font-size:12px; font-weight:700; flex-shrink:0; }
+  .sub{ color:var(--muted); font-size:12.5px; margin-bottom:16px; margin-left:34px; }
+  .card{ background:#fff; border:1px solid var(--line); border-radius:10px; padding:20px 22px 14px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .chart-wrap{position:relative; height:440px;}
+  .chart-wrap-sm{position:relative; height:340px;}
+  .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media(max-width:780px){ .two-col{ grid-template-columns:1fr; } }
+
+  .tooltip-custom{
+    position:absolute; pointer-events:none; background:var(--ink); color:#fff; padding:10px 13px; border-radius:8px;
+    font-size:12px; line-height:1.5; max-width:360px; max-height:410px; overflow-y:auto; box-sizing:border-box;
+    box-shadow:0 6px 18px rgba(0,0,0,.25); opacity:0; transition:opacity .12s; z-index:10;
+  }
+  .tooltip-custom .t-title{ font-weight:700; color:var(--yellow); font-size:13px; margin-bottom:4px; border-bottom:1px solid rgba(255,255,255,.15); padding-bottom:4px; }
+  .tooltip-custom .t-total{ color:#ffc9c4; font-weight:600; margin-bottom:2px; }
+  .tooltip-custom .t-sub{ color:#c9c4b8; font-size:10.5px; margin-bottom:6px; }
+  .tooltip-custom .t-item{ display:flex; flex-direction:column; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.08); }
+  .tooltip-custom .t-item-header{ display:flex; justify-content:space-between; align-items:center; cursor:pointer; color:#e6e6e6; }
+  .tooltip-custom .t-item-header:hover{ color:var(--yellow); }
+  .tooltip-custom .t-item-header .cnt{ color:#9fd8a8; font-size:10.5px; font-weight:600; margin-left:6px; white-space:nowrap; }
+  .tooltip-custom .t-item-content{ display:none; flex-direction:column; padding-top:4px; padding-left:6px; gap:2px; }
+  .tooltip-custom .t-item.active .t-item-content{ display:flex; }
+  .tooltip-custom .t-item .vl{ color:var(--yellow); white-space:nowrap; font-weight:600; }
+  .tooltip-custom .t-item .dy{ color:#ff9d95; font-size:10.5px; white-space:nowrap; }
+  .tooltip-custom .t-item .zero{ color:#b8b3a8; font-size:10.5px; white-space:nowrap; }
+
+  .insights{ margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+  .insight{ background:#fff; border:1px solid var(--line); border-left:4px solid var(--maroon); border-radius:6px; padding:13px 15px; }
+  .insight .k{font-size:17px; font-weight:800; color:var(--maroon); line-height:1.3;}
+  .insight .d{font-size:12px; color:var(--muted); margin-top:3px; line-height:1.45;}
+
+  /* Aging bar */
+  .aging-bar-wrap{ display:flex; flex-direction:column; gap:10px; padding:4px 0; }
+  .aging-row{ display:flex; align-items:center; gap:10px; }
+  .aging-label{ font-size:12px; color:var(--muted); width:120px; flex-shrink:0; text-align:right; }
+  .aging-bar-bg{ flex:1; background:#f0ebe3; border-radius:4px; height:22px; position:relative; }
+  .aging-bar-fg{ height:100%; border-radius:4px; display:flex; align-items:center; padding-left:8px; font-size:11px; font-weight:700; color:#fff; white-space:nowrap; min-width:2px; }
+  .aging-meta{ font-size:11px; color:var(--muted); width:100px; flex-shrink:0; }
+
+  /* Province table */
+  .prov-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .prov-table th{ text-align:left; padding:8px 10px; color:var(--muted); font-weight:600; border-bottom:2px solid var(--line); font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+  .prov-table td{ padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  .prov-table tr:last-child td{ border-bottom:none; }
+  .prov-table tr:hover td{ background:#f5f0e8; }
+  .prov-bar{ height:8px; border-radius:3px; background:var(--maroon); display:inline-block; vertical-align:middle; }
+  .badge{ display:inline-flex; align-items:center; justify-content:center; background:#f5efe4; color:var(--maroon); border-radius:12px; padding:2px 10px; font-size:11px; font-weight:700; }
+
+  .combo{ margin-top:38px; }
+  .combo-head{ font-size:19px; font-weight:800; color:var(--maroon); margin-bottom:4px; }
+  .combo-sub{ color:var(--muted); font-size:13px; margin-bottom:16px; }
+  .combo-insight{
+    background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin-bottom:12px;
+    display:flex; gap:14px; align-items:flex-start;
+  }
+  .combo-insight .num{ flex-shrink:0; width:30px; height:30px; border-radius:50%; background:var(--maroon); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; }
+  .combo-insight .body b{ color:var(--maroon); }
+  .combo-insight .ct{ font-weight:700; font-size:14px; margin-bottom:4px; }
+  .combo-insight .cd{ font-size:12.5px; color:#4a453d; line-height:1.6; }
+  .tag{ display:inline-block; background:#f5efe4; color:var(--maroon); border-radius:4px; padding:1px 7px; font-size:11px; font-weight:600; margin-right:4px; margin-bottom:2px; }
+  .footer{margin-top:28px; font-size:11px; color:var(--muted); text-align:right; border-top:1px solid var(--line); padding-top:10px;}
+</style>
+</head>
+<body>
+
+<div class="eyebrow">Phòng Kiểm Soát – Hoa Sen Holdings</div>
+<h1>BÁO CÁO TỔNG HỢP HÀNG KÉM PHẨM CHẤT</h1>
+<div class="main-sub">Đối chiếu tồn kho kém phẩm chất – Tháng 08/2026
+<div class="header-meta">
+  <div class="meta-pill highlight">
+    <span class="mp-label">Tổng tiền phạt</span>
+    <b>5.323.923 đ</b>
+  </div>
+  <div class="meta-pill highlight">
+    <span class="mp-label">Tỷ lệ phạt / Giá trị HH</span>
+    <b>6,13%</b>
+  </div>
+  </div>
+</div>
+
+<!-- SECTION 1 -->
+<div class="section">
+  <div class="section-head"><span class="section-num">1</span><h2>Top 10 cửa hàng có Tổng số tiền phạt cao nhất</h2></div>
+  <div class="sub">Xếp hạng theo tổng giá trị tiền phạt cộng dồn (VNĐ).</div>
+  <div class="card">
+    <div class="chart-wrap">
+      <canvas id="chart1"></canvas>
+      <div class="tooltip-custom" id="tip1"></div>
+    </div>
+  </div>
+  <div class="insights" id="insights1"></div>
+</div>
+
+<!-- SECTION 2 -->
+<div class="section">
+  <div class="section-head"><span class="section-num">2</span><h2>Top 10 cửa hàng có Tỷ lệ Phạt/Giá trị hàng hóa cao nhất</h2></div>
+  <div class="sub">Tỷ lệ = Tổng tiền phạt ÷ Tổng thành tiền × 100%. Đường nét đứt là tỷ lệ trung bình toàn hệ thống (6,13%).</div>
+  <div class="card">
+    <div class="chart-wrap">
+      <canvas id="chart2"></canvas>
+      <div class="tooltip-custom" id="tip2"></div>
+    </div>
+  </div>
+  <div class="insights" id="insights2"></div>
+</div>
+
+<!-- SECTION 3 -->
+<div class="section">
+  <div class="section-head"><span class="section-num">3</span><h2>Top 10 sản phẩm có Tần suất ghi nhận nhiều nhất</h2></div>
+  <div class="sub">Tần suất = Tổng số lượt ghi nhận tại các cửa hàng (bao gồm cả lượt chưa quá hạn).</div>
+  <div class="card">
+    <div class="chart-wrap">
+      <canvas id="chart3"></canvas>
+      <div class="tooltip-custom" id="tip3"></div>
+    </div>
+  </div>
+  <div class="insights" id="insights3"></div>
+</div>
+
+<!-- SECTION 4: Phân tích theo tỉnh & Aging -->
+<div class="section">
+  <div class="section-head"><span class="section-num">4</span><h2>Phân tích theo Tỉnh &amp; Phân tầng tuổi tồn kho</h2></div>
+  <div class="sub">Bảng phân bổ tiền phạt theo địa bàn và biểu đồ phân tầng số ngày quá hạn.</div>
+  <div class="two-col">
+    <div class="card">
+      <div style="font-weight:700; font-size:13px; margin-bottom:14px; color:var(--ink);">Tiền phạt theo Tỉnh</div>
+      <table class="prov-table" id="prov-table"></table>
+    </div>
+    <div class="card">
+      <div style="font-weight:700; font-size:13px; margin-bottom:14px; color:var(--ink);">Phân tầng số ngày quá hạn</div>
+      <div class="chart-wrap-sm">
+        <canvas id="chart4"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="insights" id="insights4"></div>
+</div>
+
+<!-- COMBINED INSIGHTS -->
+<div class="combo">
+  <div class="combo-head">Tổng hợp các vấn đề tìm ra</div>
+  <div class="combo-sub"></div>
+
+  <div class="combo-insight">
+    <div class="num">1</div>
+    <div class="body">
+      <div class="ct">Sóc Trăng chiếm 56,3% tổng tiền phạt</div>
+      <div class="cd">
+        Với <b>2.996.971 đ</b> tiền phạt từ 63 lô hàng tại 13 cửa hàng, Sóc Trăng vượt xa 4 tỉnh còn lại cộng lại. Nguyên nhân cốt lõi là <b>CH Vĩnh Lợi</b> đang ôm lô tôn lạnh màu đỏ MRL03 tồn <b>1.266 ngày</b> (hơn 3,5 năm) với tiền phạt riêng lô này đã là <b>1.378.982 đ</b>. Ngoài CH Vĩnh Lợi, các CH tại Sóc Trăng như CH Thạnh Trị, CH TP Bạc Liêu, CH Hòa Bình, CH Giá Rai cũng đóng góp phần lớn số lô và giá trị phạt.
+      </div>
+    </div>
+  </div>
+
+  <div class="combo-insight">
+    <div class="num">2</div>
+    <div class="body">
+      <div class="ct">58% tiền phạt đến từ hàng tồn trên 365 ngày</div>
+      <div class="cd">
+        Chỉ có <b>29 lô (17,8%)</b> có số ngày quá hạn trên 365 ngày nhưng chiếm tới <b>3.112.537 đ (58,5%)</b> tổng tiền phạt.    </div>
+    </div>
+  </div>
+
+  <div class="combo-insight">
+    <div class="num">3</div>
+    <div class="body">
+      <div class="ct">Mã hàng Z120 100x100x1.80mm: xuất hiện ở 5 cửa hàng với tổng phạt cao nhất nhóm sản phẩm - 508.618 đ</div>
+      <div class="cd">
+        <b>Thép hộp mạ kẽm Z120: 100mmx100mmx1.80mmx6.0m</b> tuy chỉ đứng thứ 8 về tần suất (5 lượt) nhưng có <b>tổng tiền phạt cao nhất</b> trong tất cả các sản phẩm: <b>508.618 đ</b>. Sản phẩm Z120 khổ lớn này có đơn giá bình quân cao (~550k/cây) nên phạt tích lũy nhanh.
+      </div>
+    </div>
+  </div>
+
+  <div class="combo-insight">
+    <div class="num">4</div>
+    <div class="body">
+      <div class="ct">25 lô "0 ngày quá hạn" (15,3% tổng số) cần được theo dõi chặt trong tháng tới</div>
+      <div class="cd">
+        Có <b>25 lô hàng mới nhập nhưng đã được ghi nhận KPC</b> với số ngày quá hạn = 0, chưa phát sinh tiền phạt nhưng sẽ bắt đầu tích lũy từ ngày tiếp theo. Tập trung chủ yếu tại <b>CH Sa Đéc</b> (Đồng Tháp) với khối lượng lớn bất thường: riêng 1 lô Thép hộp 40x80x1.40mm tồn trị giá <b>14.189.754 đ</b>, 1 lô 50x100x1.40mm trị giá <b>5.741.140 đ</b>. Nếu không được xử lý ngay, CH Sa Đéc sẽ leo vào Top 3 tiền phạt ngay trong tháng 09.
+      </div>
+    </div>
+  </div>
+
+
+<script>
+function fmt(n){ return (n||n===0)? Math.round(n).toLocaleString('vi-VN'):'0'; }
+function toggleItem(headerEl){
+  const p=headerEl.parentElement; p.classList.toggle('active');
+  const a=headerEl.querySelector('span:last-child');
+  a.textContent=p.classList.contains('active')?'▲':'▼';
+}
+const hideTimers={};
+function scheduleHide(id){ clearTimeout(hideTimers[id]); hideTimers[id]=setTimeout(()=>{ const t=document.getElementById(id); if(t&&!t.matches(':hover')){ t.style.opacity=0; t.style.pointerEvents='none'; t.dataset.active=''; } },500); }
+function cancelHide(id){ clearTimeout(hideTimers[id]); }
+['tip1','tip2','tip3'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.addEventListener('mouseenter',()=>{ cancelHide(id); el.style.opacity=1; el.style.pointerEvents='auto'; });
+  el.addEventListener('mouseleave',()=>scheduleHide(id));
+});
+function positionTip(tip,evt,canvas){
+  const wr=canvas.getBoundingClientRect();
+  let l=evt.native.clientX-wr.left+14, t=evt.native.clientY-wr.top-10;
+  tip.style.display='block';
+  const tw=tip.offsetWidth||350, th=tip.offsetHeight||300;
+  if(evt.native.clientX-wr.left+tw+20>wr.width) l=evt.native.clientX-wr.left-tw-14;
+  if(evt.native.clientY-wr.top+th+20>wr.height) t=Math.max(10,evt.native.clientY-wr.top-th-10);
+  tip.style.left=l+'px'; tip.style.top=t+'px';
+}
+
+/* ===== DATA ===== */
+const DATA1={
+  "CH Vĩnh Lợi":{"tinh":"Sóc Trăng","total":1387757,"value":2992887,"items":[{"name":"Tôn lạnh màu đỏ MRL03 AZ050 17/05: 0.50mmx1200mm G550","days":1266,"penalty":1378982,"price":2178486},{"name":"Thép hộp mạ kẽm Z080: 30mmx30mmx1.10mmx6.0m","days":62,"penalty":3150,"price":101613},{"name":"Thép hộp mạ kẽm Z080: 30mmx30mmx1.20mmx6.0m","days":61,"penalty":3457,"price":113341},{"name":"Thép hộp mạ kẽm Z080: 13mmx26mmx1.10mmx6.0m","days":8,"penalty":558,"price":139467},{"name":"Thép hộp mạ kẽm Z080: 50mmx50mmx1.40mmx6.0m","days":7,"penalty":1610,"price":459980}]},
+  "CH Lai Vung 2":{"tinh":"Đồng Tháp","total":378481,"value":1914408,"items":[{"name":"Thép hộp mạ kẽm Z120: 100mmx100mmx1.80mmx6.0m","days":618,"penalty":161565,"price":522864},{"name":"Thép hộp mạ kẽm Z120: 100mmx100mmx1.80mmx6.0m","days":469,"penalty":129387,"price":551757},{"name":"Thép ống mạ kẽm Z080: 49mmx1.10mmx6.0m","days":918,"penalty":73956,"price":161124},{"name":"Thép hộp mạ kẽm Z120: 60mmx120mmx1.80mmx6.0m","days":40,"penalty":10359,"price":517950},{"name":"Thép ống mạ kẽm Z080: 42mmx1.40mmx6.0m","days":40,"penalty":3214,"price":160713}]},
+  "CH Thạnh Trị":{"tinh":"Sóc Trăng","total":291095,"value":2914295,"items":[{"name":"Thép hộp mạ kẽm Z080: 50mmx100mmx1.40mmx6.0m","days":280,"penalty":92769,"price":662636},{"name":"Thép hộp mạ kẽm Z080: 40mmx80mmx1.20mmx6.0m","days":323,"penalty":71859,"price":444945},{"name":"Thép hộp mạ kẽm Z080: 30mmx60mmx1.20mmx6.0m","days":280,"penalty":70200,"price":501429},{"name":"Thép hộp mạ kẽm Z080: 30mmx60mmx1.20mmx6.0m","days":238,"penalty":19869,"price":166965},{"name":"Thép hộp mạ kẽm Z080: 30mmx30mmx1.40mmx6.0m","days":280,"penalty":15641,"price":111721},{"name":"Thép hộp mạ kẽm Z080: 30mmx30mmx1.10mmx6.0m","days":238,"penalty":11914,"price":100119},{"name":"Thép hộp mạ kẽm Z080: 20mmx40mmx1.10mmx6.0m","days":149,"penalty":7606,"price":102095},{"name":"Thép hộp mạ kẽm Z080: 40mmx80mmx1.40mmx6.0m","days":4,"penalty":555,"price":277675},{"name":"Thép hộp mạ kẽm Z080: 25mmx50mmx1.10mmx6.0m","days":2,"penalty":412,"price":411775},{"name":"Thép hộp mạ kẽm Z080: 20mmx40mmx1.40mmx6.0m","days":4,"penalty":270,"price":134935}]},
+  "CH TP Bạc Liêu":{"tinh":"Sóc Trăng","total":288735,"value":1322571,"items":[{"name":"Thép ống nhúng kẽm: 88.3mmx2.60mmx6.0m","days":589,"penalty":225550,"price":765876},{"name":"Thép hộp mạ kẽm Z120: 100mmx100mmx1.80mmx6.0m","days":227,"penalty":63185,"price":556695}]},
+  "CH Giá Rai":{"tinh":"Sóc Trăng","total":257848,"value":3610952,"items":[{"name":"Thép hộp mạ kẽm Z080: 40mmx80mmx1.40mmx6.0m","days":274,"penalty":180583,"price":1318124},{"name":"Thép hộp mạ kẽm Z080: 20mmx40mmx1.10mmx6.0m","days":76,"penalty":15783,"price":415330},{"name":"Thép hộp mạ kẽm Z080: 25mmx50mmx1.20mmx6.0m","days":62,"penalty":30988,"price":999614},{"name":"Thép hộp mạ kẽm Z080: 50mmx100mmx1.40mmx6.0m","days":76,"penalty":12838,"price":337832},{"name":"Thép hộp mạ kẽm Z080: 60mmx120mmx1.40mmx6.0m","days":62,"penalty":12694,"price":409477},{"name":"Thép hộp mạ kẽm Z080: 20mmx40mmx1.40mmx6.0m","days":76,"penalty":4962,"price":130575}]},
+  "CH Giồng Trôm":{"tinh":"Bến Tre","total":253355,"value":3430995,"items":[{"name":"Thép ống nhúng kẽm: 75.6mmx1.90mmx6.0m","days":425,"penalty":98989,"price":465829},{"name":"Thép ống mạ kẽm Z080: 76mmx1.40mmx6.0m","days":460,"penalty":58976,"price":256419},{"name":"Thép ống nhúng kẽm: 42.2mmx1.90mmx6.0m","days":360,"penalty":45887,"price":254927},{"name":"Thép ống mạ kẽm Z080: 90mmx1.40mmx6.0m","days":185,"penalty":25189,"price":272311},{"name":"Thép hộp mạ kẽm Z080: 25mmx25mmx1.20mmx6.0m","days":185,"penalty":8090,"price":87456},{"name":"Thép ống nhúng kẽm: 75.6mmx1.90mmx6.0m","days":15,"penalty":7333,"price":977674},{"name":"Gạch 500x500SV Arenal N5105 A1","days":148,"penalty":5048,"price":68214},{"name":"Gạch 500x500SV Laphome B5101 A1","days":49,"penalty":2521,"price":102884},{"name":"Gạch 500x500SV Laphome B5103 A1","days":8,"penalty":1322,"price":330609},{"name":"Gạch 800x800P Arenal N8301 A1","days":0,"penalty":0,"price":614672}]},
+  "CH Gò Công":{"tinh":"Tiền Giang","total":217012,"value":4184393,"items":[{"name":"Thép hộp mạ kẽm Z120: 100mmx100mmx1.80mmx6.0m","days":368,"penalty":97158,"price":528034},{"name":"Thép hộp mạ kẽm Z080: 20mmx40mmx1.40mmx6.0m","days":27,"penalty":42041,"price":3114096},{"name":"Thép ống mạ kẽm Z080: 49mmx1.40mmx6.0m","days":587,"penalty":46456,"price":158282},{"name":"Thép hộp mạ kẽm Z080: 20mmx40mmx1.20mmx6.0m","days":177,"penalty":10213,"price":115402},{"name":"Thép hộp mạ kẽm Z080: 20mmx20mmx1.10mmx6.0m","days":498,"penalty":16266,"price":65326},{"name":"Thép hộp mạ kẽm Z080: 30mmx60mmx1.40mmx6.0m","days":48,"penalty":4878,"price":203253}]},
+  "CH Hòa Bình":{"tinh":"Sóc Trăng","total":192083,"value":1904564,"items":[{"name":"Thép hộp mạ kẽm Z080: 60mmx120mmx1.40mmx6.0m","days":262,"penalty":51655,"price":394314},{"name":"Thép hộp mạ kẽm Z080: 50mmx100mmx1.20mmx6.0m","days":359,"penalty":50817,"price":283101},{"name":"Thép hộp mạ kẽm Z080: 40mmx80mmx1.20mmx6.0m","days":262,"penalty":29563,"price":225672},{"name":"Thép hộp mạ kẽm Z080: 25mmx50mmx1.10mmx6.0m","days":338,"penalty":21071,"price":124683},{"name":"Thép hộp mạ kẽm Z080: 40mmx80mmx1.20mmx6.0m","days":164,"penalty":18966,"price":231288},{"name":"Thép hộp mạ kẽm Z080: 30mmx60mmx1.40mmx6.0m","days":62,"penalty":12841,"price":414218},{"name":"Thép hộp mạ kẽm Z080: 40mmx80mmx1.20mmx6.0m","days":62,"penalty":7170,"price":231288}]},
+  "CH Chợ Gạo":{"tinh":"Tiền Giang","total":163463,"value":2097037,"items":[{"name":"Tấm cách nhiệt A2 CT: 4mmx1.55mx40m","days":589,"penalty":83650,"price":284042},{"name":"Tấm cách nhiệt AP Cát Tường, kích thước: 40mx1.55m","days":589,"penalty":56449,"price":191679},{"name":"Thép ống mạ kẽm Z080: 90mmx1.40mmx6.0m","days":46,"penalty":23364,"price":1015809},{"name":"Thép ống nhúng kẽm: 88.3mmx2.10mmx6.0m","days":0,"penalty":0,"price":605507}]},
+  "CH Ngã Năm":{"tinh":"Sóc Trăng","total":159126,"value":7501587,"items":[{"name":"Thép hộp mạ kẽm Z080: 30mmx60mmx1.40mmx6.0m","days":0,"penalty":0,"price":3212439},{"name":"Thép ống mạ kẽm Z080: 76mmx1.40mmx6.0m","days":123,"penalty":32392,"price":526694},{"name":"Thép hộp mạ kẽm Z080: 50mmx100mmx1.40mmx6.0m","days":123,"penalty":19906,"price":323677},{"name":"Thép hộp mạ kẽm Z120: 50mmx100mmx1.80mmx6.0m","days":123,"penalty":25875,"price":420738},{"name":"Thép hộp mạ kẽm Z080: 30mmx60mmx1.20mmx6.0m","days":312,"penalty":25528,"price":163639},{"name":"Thép hộp mạ kẽm Z080: 75mmx75mmx1.40mmx6.0m","days":43,"penalty":15580,"price":724635},{"name":"Thép hộp mạ kẽm Z080: 30mmx60mmx1.10mmx6.0m","days":50,"penalty":11888,"price":475537},{"name":"Thép hộp mạ kẽm Z080: 50mmx100mmx1.40mmx6.0m","days":54,"penalty":9469,"price":350705},{"name":"Thép hộp mạ kẽm Z080: 30mmx60mmx1.20mmx6.0m","days":54,"penalty":9330,"price":345563},{"name":"Thép hộp mạ kẽm Z080: 20mmx40mmx1.40mmx6.0m","days":123,"penalty":7486,"price":121730},{"name":"Thép hộp mạ kẽm Z080: 75mmx75mmx1.40mmx6.0m","days":4,"penalty":670,"price":334877},{"name":"Thép hộp mạ kẽm Z080: 20mmx40mmx1.40mmx6.0m","days":4,"penalty":537,"price":268641},{"name":"Thép hộp mạ kẽm Z080: 30mmx30mmx1.20mmx6.0m","days":4,"penalty":465,"price":232712}]}
+};
+
+const DATA2={
+  "CH Vĩnh Lợi":{"tinh":"Sóc Trăng","ratio":46.37,"total_penalty":1387757,"total_value":2992887,"n":5,"avg_days":281,"items":[{"name":"Tôn lạnh màu đỏ MRL03 AZ050 17/05","days":1266,"penalty":1378982,"price":2178486},{"name":"Thép hộp Z080: 30x30x1.10m","days":62,"penalty":3150,"price":101613},{"name":"Thép hộp Z080: 30x30x1.20m","days":61,"penalty":3457,"price":113341},{"name":"Thép hộp Z080: 13x26x1.10m","days":8,"penalty":558,"price":139467},{"name":"Thép hộp Z080: 50x50x1.40m","days":7,"penalty":1610,"price":459980}]},
+  "CH Hồng Dân":{"tinh":"Sóc Trăng","ratio":34.62,"total_penalty":100639,"total_value":290661,"n":2,"avg_days":649,"items":[{"name":"Thép hộp Z080: 30x60x0.90m","days":982,"penalty":80676,"price":164310},{"name":"Thép hộp Z080: 20x40x1.40m","days":316,"penalty":19963,"price":126351}]},
+  "CH Cao Lãnh 2":{"tinh":"Đồng Tháp","ratio":31.05,"total_penalty":61306,"total_value":197442,"n":1,"avg_days":621,"items":[{"name":"Thép ống mạ kẽm Z080: 60mmx1.40mmx6.0m","days":621,"penalty":61306,"price":197442}]},
+  "CH TP Bạc Liêu":{"tinh":"Sóc Trăng","ratio":21.83,"total_penalty":288735,"total_value":1322571,"n":2,"avg_days":408,"items":[{"name":"Thép ống nhúng kẽm: 88.3mmx2.60mm","days":589,"penalty":225550,"price":765876},{"name":"Thép hộp Z120: 100x100x1.80m","days":227,"penalty":63185,"price":556695}]},
+  "CH Tháp Mười":{"tinh":"Đồng Tháp","ratio":21.30,"total_penalty":69262,"total_value":325175,"n":1,"avg_days":426,"items":[{"name":"Thép hộp mạ kẽm Z120: 40mmx80mmx1.80mmx6.0m","days":426,"penalty":69262,"price":325175}]},
+  "CH Châu Thành 3":{"tinh":"Bến Tre","ratio":20.65,"total_penalty":66524,"total_value":322148,"n":1,"avg_days":413,"items":[{"name":"Thép hộp Z080: 50x100x1.40m","days":413,"penalty":66524,"price":322148}]},
+  "CH Đầm Dơi":{"tinh":"Cà Mau","ratio":19.96,"total_penalty":147551,"total_value":739197,"n":5,"avg_days":399,"items":[{"name":"Thép hộp Z080: 30x60x1.10m","days":427,"penalty":64969,"price":304304},{"name":"Thép hộp Z080: 30x60x1.20m","days":356,"penalty":29637,"price":166498},{"name":"Thép hộp Z080: 25x50x1.20m","days":356,"penalty":21848,"price":122740},{"name":"Thép hộp Z080: 25x25x1.10m","days":427,"penalty":17369,"price":81354},{"name":"Thép hộp Z080: 20x20x1.10m","days":427,"penalty":13728,"price":64301}]},
+  "CH Lai Vung 2":{"tinh":"Đồng Tháp","ratio":19.77,"total_penalty":378481,"total_value":1914408,"n":5,"avg_days":417,"items":[{"name":"Thép hộp Z120: 100x100x1.80m (lô 1)","days":618,"penalty":161565,"price":522864},{"name":"Thép hộp Z120: 100x100x1.80m (lô 2)","days":469,"penalty":129387,"price":551757},{"name":"Thép ống Z080: 49mmx1.10m","days":918,"penalty":73956,"price":161124},{"name":"Thép hộp Z120: 60x120x1.80m","days":40,"penalty":10359,"price":517950},{"name":"Thép ống Z080: 42mmx1.40m","days":40,"penalty":3214,"price":160713}]},
+  "CH Lấp Vò":{"tinh":"Đồng Tháp","ratio":17.30,"total_penalty":49136,"total_value":284022,"n":1,"avg_days":346,"items":[{"name":"Thép hộp mạ kẽm Z080: 50mmx100mmx1.20mmx6.0m","days":346,"penalty":49136,"price":284022}]},
+  "CH Mỹ Tho":{"tinh":"Tiền Giang","ratio":15.58,"total_penalty":127389,"total_value":817804,"n":3,"avg_days":297,"items":[{"name":"Thép hộp Z120: 30x60x1.80m","days":336,"penalty":77131,"price":459112},{"name":"Thép hộp Z080: 30x60x1.40m","days":336,"penalty":31778,"price":189154},{"name":"Thép hộp Z080: 40x40x1.40m","days":218,"penalty":18480,"price":169538}]}
+};
+const OVERALL_RATIO=6.13;
+
+const DATA3={
+  "Thép hộp mạ kẽm Z080: 30mmx60mmx1.20mmx6.0m":{"freq":10,"total":180653,"items":[{"name":"CH Thạnh Trị","count":2,"days":259,"penalty":90069,"price":668394},{"name":"CH Ngã Năm","count":2,"days":183,"penalty":34858,"price":509202},{"name":"CH Đầm Dơi","count":1,"days":356,"penalty":29637,"price":166498},{"name":"CH Tam Nông","count":1,"days":184,"penalty":16467,"price":178992},{"name":"CH Châu Thành 2","count":1,"days":64,"penalty":9622,"price":300693},{"name":"CH Châu Thành","count":2,"days":0,"penalty":0,"price":877029},{"name":"CH Cái Bè 3","count":1,"days":0,"penalty":0,"price":172577}]},
+  "Thép hộp mạ kẽm Z080: 50mmx100mmx1.40mmx6.0m":{"freq":9,"total":214493,"items":[{"name":"CH Thạnh Trị","count":1,"days":280,"penalty":92769,"price":662636},{"name":"CH Châu Thành 3","count":1,"days":413,"penalty":66524,"price":322148},{"name":"CH Ngã Năm","count":2,"days":88,"penalty":29375,"price":674382},{"name":"CH Giá Rai","count":1,"days":76,"penalty":12838,"price":337832},{"name":"CH Gò Công Tây 2","count":1,"days":71,"penalty":11947,"price":336543},{"name":"CH Châu Thành 2","count":1,"days":6,"penalty":1040,"price":346754},{"name":"CH Sa Đéc","count":1,"days":0,"penalty":0,"price":5741140},{"name":"CH Gò Công Tây","count":1,"days":0,"penalty":0,"price":335962}]},
+  "Thép hộp mạ kẽm Z080: 40mmx80mmx1.20mmx6.0m":{"freq":8,"total":225845,"items":[{"name":"CH Thạnh Trị","count":1,"days":323,"penalty":71859,"price":444945},{"name":"CH Hòa Bình","count":3,"days":163,"penalty":55699,"price":688248},{"name":"CH Thới Bình 2","count":1,"days":150,"penalty":49831,"price":664419},{"name":"CH Giá Rai 2","count":1,"days":222,"penalty":25807,"price":232493},{"name":"CH Cái Nước","count":1,"days":66,"penalty":22649,"price":686343},{"name":"CH Sa Đéc","count":1,"days":0,"penalty":0,"price":5278802}]},
+  "Thép hộp mạ kẽm Z080: 75mmx75mmx1.40mmx6.0m":{"freq":8,"total":90078,"items":[{"name":"CH Cái Nước","count":1,"days":314,"penalty":50536,"price":321887},{"name":"CH Ngã Năm","count":2,"days":24,"penalty":16250,"price":1059512},{"name":"CH TP Cà Mau 2","count":1,"days":58,"penalty":9695,"price":334318},{"name":"CH Tân Hồng","count":1,"days":39,"penalty":7057,"price":361883},{"name":"CH Tam Nông","count":1,"days":39,"penalty":6540,"price":335377},{"name":"CH Sa Đéc","count":1,"days":0,"penalty":0,"price":2751657},{"name":"CH Cái Bè 3","count":1,"days":0,"penalty":0,"price":666043}]},
+  "Thép hộp mạ kẽm Z080: 40mmx80mmx1.40mmx6.0m":{"freq":7,"total":222867,"items":[{"name":"CH Giá Rai","count":1,"days":274,"penalty":180583,"price":1318124},{"name":"CH Tân Hồng","count":1,"days":251,"penalty":32909,"price":262221},{"name":"CH Giá Rai 2","count":1,"days":66,"penalty":8820,"price":267265},{"name":"CH Thạnh Trị","count":1,"days":4,"penalty":555,"price":277675},{"name":"CH Châu Thành","count":1,"days":0,"penalty":0,"price":274446},{"name":"CH Sa Đéc","count":2,"days":0,"penalty":0,"price":15260679}]},
+  "Thép hộp mạ kẽm Z080: 20mmx40mmx1.40mmx6.0m":{"freq":7,"total":75259,"items":[{"name":"CH Gò Công","count":2,"days":27,"penalty":42041,"price":3114096},{"name":"CH Hồng Dân","count":1,"days":316,"penalty":19963,"price":126351},{"name":"CH Ngã Năm","count":2,"days":64,"penalty":8023,"price":390371},{"name":"CH Giá Rai","count":1,"days":76,"penalty":4962,"price":130575},{"name":"CH Thạnh Trị","count":1,"days":4,"penalty":270,"price":134935}]},
+  "Thép hộp mạ kẽm Z080: 30mmx60mmx1.40mmx6.0m":{"freq":6,"total":75447,"items":[{"name":"CH Mỹ Tho","count":1,"days":336,"penalty":31778,"price":189154},{"name":"CH Tam Nông","count":1,"days":184,"penalty":18885,"price":205270},{"name":"CH Hòa Bình","count":1,"days":62,"penalty":12841,"price":414218},{"name":"CH Gò Công Tây 2","count":1,"days":71,"penalty":7065,"price":199023},{"name":"CH Gò Công","count":1,"days":48,"penalty":4878,"price":203253},{"name":"CH Ngã Năm","count":1,"days":0,"penalty":0,"price":3212439}]},
+  "Thép hộp mạ kẽm Z120: 100mmx100mmx1.80mmx6.0m":{"freq":5,"total":508618,"items":[{"name":"CH Lai Vung 2","count":2,"days":544,"penalty":290952,"price":1074621},{"name":"CH Gò Công","count":1,"days":368,"penalty":97158,"price":528034},{"name":"CH TP Bạc Liêu","count":1,"days":227,"penalty":63185,"price":556695},{"name":"CH Trần Đề","count":1,"days":207,"penalty":57323,"price":553847}]},
+  "Thép hộp mạ kẽm Z080: 25mmx50mmx1.20mmx6.0m":{"freq":5,"total":58891,"items":[{"name":"CH Giá Rai","count":1,"days":62,"penalty":30988,"price":999614},{"name":"CH Đầm Dơi","count":1,"days":356,"penalty":21848,"price":122740},{"name":"CH Tam Nông","count":1,"days":39,"penalty":5468,"price":280427},{"name":"CH Giá Rai 2","count":1,"days":8,"penalty":587,"price":146784},{"name":"CH Sa Đéc","count":1,"days":0,"penalty":0,"price":206139}]},
+  "Thép hộp mạ kẽm Z080: 20mmx40mmx1.20mmx6.0m":{"freq":5,"total":56784,"items":[{"name":"CH Giá Rai 2","count":2,"days":308,"penalty":33533,"price":218067},{"name":"CH U Minh","count":1,"days":225,"penalty":12283,"price":109181},{"name":"CH Gò Công","count":1,"days":177,"penalty":10213,"price":115402},{"name":"CH Long Phú","count":1,"days":13,"penalty":755,"price":116113}]}
+};
+
+const DATA4_TINH={
+  "Sóc Trăng":{"total_penalty":2996971,"total_value":24864342,"n_stores":13,"n_items":63},
+  "Đồng Tháp":{"total_penalty":909046,"total_value":37392865,"n_stores":9,"n_items":43},
+  "Tiền Giang":{"total_penalty":706286,"total_value":15458120,"n_stores":9,"n_items":31},
+  "Bến Tre":{"total_penalty":356619,"total_value":5590161,"n_stores":3,"n_items":12},
+  "Cà Mau":{"total_penalty":355001,"total_value":3488486,"n_stores":7,"n_items":14}
+};
+
+const AGING_COUNTS={"0 ngày (mới)":25,"1-30 ngày":17,"31-90 ngày":38,"91-180 ngày":11,"181-365 ngày":43,">365 ngày":29};
+const AGING_VALUES={"0 ngày (mới)":0,"1-30 ngày":59757,"31-90 ngày":420801,"91-180 ngày":227240,"181-365 ngày":1503588,">365 ngày":3112537};
+
+/* ===== CHART 1 ===== */
+const stores1=Object.keys(DATA1).sort((a,b)=>DATA1[b].total-DATA1[a].total);
+const totals1=stores1.map(s=>DATA1[s].total);
+const grand1=totals1.reduce((a,b)=>a+b,0);
+const ctx1=document.getElementById('chart1').getContext('2d');
+const bc1=stores1.map((_,i)=>i===0?'#8B100A':(i<3?'#b5372f':'#d9a29d'));
+new Chart(ctx1,{
+  type:'bar',
+  data:{labels:stores1,datasets:[{label:'Số tiền phạt (VNĐ)',data:totals1,backgroundColor:bc1,borderRadius:5,maxBarThickness:44}]},
+  options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},
+    plugins:{legend:{display:false},tooltip:{enabled:false}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10.5},color:'#4a453d',maxRotation:35,minRotation:20}},
+      y:{grid:{color:'#eee3d5'},ticks:{callback:v=>fmt(v),font:{size:11}}}},
+    onHover:(evt,elements)=>{
+      const tip=document.getElementById('tip1');
+      if(tip.matches(':hover')) return;
+      if(elements.length){
+        cancelHide('tip1'); const idx=elements[0].index; const name=stores1[idx];
+        if(tip.dataset.active===name&&tip.style.opacity==='1') return;
+        tip.dataset.active=name;
+        const info=DATA1[name];
+        const items=[...info.items].sort((a,b)=>b.penalty-a.penalty);
+        let html=`<div class="t-title">${name} <span style="font-size:10px;font-weight:400;color:#c9c4b8">${info.tinh}</span></div><div class="t-total">Tổng phạt: ${fmt(info.total)} đ</div><div class="t-sub">Giá trị HH: ${fmt(info.value)} đ · ${items.length} lô</div>`;
+        items.forEach((it,i)=>{
+          const isZ=!it.days&&!it.penalty;
+          html+=`<div class="t-item"><div class="t-item-header" onclick="toggleItem(this)"><span>${it.name}</span><span style="font-size:10px;margin-left:6px">▼</span></div><div class="t-item-content"><div>GT: <span class="vl">${fmt(it.price)} đ</span></div><div>`+(isZ?`<span class="zero">Chưa quá hạn — chưa phát sinh phạt</span>`:`<span class="dy">Quá hạn ${it.days} ngày</span> <span class="vl">${fmt(it.penalty)} đ</span>`)+`</div></div></div>`;
+        });
+        tip.innerHTML=html; tip.style.opacity=1; tip.style.pointerEvents='auto';
+        positionTip(tip,evt,evt.native.target);
+      } else scheduleHide('tip1');
+    }
+  }
+});
+const top1_1=stores1[0],ti1=DATA1[top1_1];
+const top3s1=stores1.slice(0,3).reduce((a,s)=>a+DATA1[s].total,0);
+const topItem1=[...ti1.items].sort((a,b)=>b.penalty-a.penalty)[0];
+document.getElementById('insights1').innerHTML=[
+  {k:fmt(grand1)+' đ',d:`Tổng tiền phạt của Top 10 cửa hàng trong tháng 08/2026`},
+  {k:top1_1,d:`Cao nhất: ${(ti1.total/grand1*100).toFixed(1)}% của tổng tiền phạt - riêng lô "${topItem1.name}" chiếm ${(topItem1.penalty/ti1.total*100).toFixed(0)}% phạt của cửa hàng (${fmt(topItem1.penalty)} đ, tồn ${topItem1.days} ngày)`},
+  {k:(top3s1/grand1*100).toFixed(0)+'%',d:`Tỷ trọng phạt của 3 cửa hàng (${stores1.slice(0,3).join(', ')}) so với tổng 10 cửa hàng cao nhất`},
+  {k:' CH Sa Đéc',d:`Không nằm trong Top 10 tháng này (25 lô, 0 đ phạt) nhưng có lô 40x80x1.40mm trị giá ~14,2 triệu đồng sắp phát sinh phạt`}
+].map(i=>`<div class="insight"><div class="k">${i.k}</div><div class="d">${i.d}</div></div>`).join('');
+
+/* ===== CHART 2 ===== */
+const stores2=Object.keys(DATA2).sort((a,b)=>DATA2[b].ratio-DATA2[a].ratio);
+const ratios2=stores2.map(s=>DATA2[s].ratio);
+const ctx2=document.getElementById('chart2').getContext('2d');
+const bc2=stores2.map((_,i)=>i===0?'#8B100A':(i<3?'#b5372f':'#d9a29d'));
+new Chart(ctx2,{
+  data:{labels:stores2,datasets:[
+    {type:'bar',label:'Tỷ lệ Phạt/Giá trị (%)',data:ratios2,backgroundColor:bc2,borderRadius:5,maxBarThickness:44,order:2},
+    {type:'line',label:'TB toàn hệ thống (6,13%)',data:stores2.map(()=>OVERALL_RATIO),borderColor:'#4a453d',borderDash:[6,4],borderWidth:1.5,pointRadius:0,fill:false,order:1}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},
+    plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:14,font:{size:11}}},tooltip:{enabled:false}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10.5},color:'#4a453d',maxRotation:35,minRotation:20}},
+      y:{grid:{color:'#eee3d5'},ticks:{callback:v=>v+'%',font:{size:11}},title:{display:true,text:'Tỷ lệ Phạt/Giá trị (%)',color:'#6b6459',font:{size:11}}}},
+    onHover:(evt,elements)=>{
+      const tip=document.getElementById('tip2');
+      if(tip.matches(':hover')) return;
+      const bels=elements.filter(e=>e.datasetIndex===0);
+      if(bels.length){
+        cancelHide('tip2'); const idx=bels[0].index; const name=stores2[idx];
+        if(tip.dataset.active===name&&tip.style.opacity==='1') return;
+        tip.dataset.active=name;
+        const info=DATA2[name];
+        const items=[...info.items].sort((a,b)=>b.penalty-a.penalty);
+        let html=`<div class="t-title">${name} <span style="font-size:10px;font-weight:400;color:#c9c4b8">${info.tinh}</span></div><div class="t-total">Tỷ lệ phạt/giá trị: ${info.ratio}%</div><div class="t-sub">Phạt ${fmt(info.total_penalty)} đ / GT ${fmt(info.total_value)} đ · ${info.n} lô · TB ${info.avg_days} ngày</div>`;
+        items.forEach((it,i)=>{
+          const isZ=!it.days&&!it.penalty;
+          html+=`<div class="t-item"><div class="t-item-header" onclick="toggleItem(this)"><span>${it.name}</span><span style="font-size:10px;margin-left:6px">▼</span></div><div class="t-item-content"><div>GT: <span class="vl">${fmt(it.price)} đ</span></div><div>`+(isZ?`<span class="zero">Chưa quá hạn</span>`:`<span class="dy">Quá hạn ${it.days} ngày</span> <span class="vl">${fmt(it.penalty)} đ</span>`)+`</div></div></div>`;
+        });
+        tip.innerHTML=html; tip.style.opacity=1; tip.style.pointerEvents='auto';
+        positionTip(tip,evt,evt.native.target);
+      } else scheduleHide('tip2');
+    }
+  }
+});
+const top1_2=stores2[0],ti2=DATA2[top1_2];
+const top3_2=stores2.slice(0,3);
+document.getElementById('insights2').innerHTML=[
+  {k:OVERALL_RATIO+'%',d:`Tỷ lệ phạt/giá trị hàng hóa trung bình toàn hệ thống`},
+  {k:top1_2+' — '+ti2.ratio+'%',d:`Tỷ lệ cao nhất, gấp ${(ti2.ratio/OVERALL_RATIO).toFixed(1)} mức trung bình, 99,3% phạt từ 1 lô tôn lạnh tồn 1.266 ngày`},
+  {k:'5/10 CH đến từ Sóc Trăng',d:`Gồm ${stores2.filter(s=>DATA2[s].tinh==='Sóc Trăng').join(', ')}, phản ánh rủi ro tập trung tại 1 tỉnh`},
+  {k:'CH Cao Lãnh 2, Tháp Mười, Lấp Vò',d:`3 cửa hàng chỉ có 1 lô hàng duy nhất nhưng tỷ lệ phạt >17% cho thấy toàn bộ rủi ro đến từ 1 lô không được xử lý suốt 346 - 621 ngày`}
+].map(i=>`<div class="insight"><div class="k">${i.k}</div><div class="d">${i.d}</div></div>`).join('');
+
+/* ===== CHART 3 ===== */
+const SHORT3={};
+Object.keys(DATA3).forEach(k=>{SHORT3[k]=k.replace('Thép hộp mạ kẽm ','').replace('Thép ống mạ kẽm ','Ống ');});
+const products3=Object.keys(DATA3).sort((a,b)=>{if(DATA3[b].freq!==DATA3[a].freq) return DATA3[b].freq-DATA3[a].freq; return DATA3[b].total-DATA3[a].total;});
+const freqs3=products3.map(p=>DATA3[p].freq);
+const totalFreq3=freqs3.reduce((a,b)=>a+b,0);
+const ctx3=document.getElementById('chart3').getContext('2d');
+const bc3=products3.map((_,i)=>i===0?'#8B100A':(i<3?'#b5372f':'#d9a29d'));
+new Chart(ctx3,{
+  type:'bar',
+  data:{labels:products3.map(p=>SHORT3[p]),datasets:[{label:'Số lượt ghi nhận',data:freqs3,backgroundColor:bc3,borderRadius:5,maxBarThickness:44}]},
+  options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},
+    plugins:{legend:{display:false},tooltip:{enabled:false}},
+    scales:{x:{grid:{display:false},ticks:{font:{size:10},color:'#4a453d',maxRotation:40,minRotation:25}},
+      y:{grid:{color:'#eee3d5'},ticks:{stepSize:1,font:{size:11}},title:{display:true,text:'Số lượt',color:'#6b6459',font:{size:11}}}},
+    onHover:(evt,elements)=>{
+      const tip=document.getElementById('tip3');
+      if(tip.matches(':hover')) return;
+      if(elements.length){
+        cancelHide('tip3'); const idx=elements[0].index; const name=products3[idx];
+        if(tip.dataset.active===name&&tip.style.opacity==='1') return;
+        tip.dataset.active=name;
+        const info=DATA3[name];
+        const items=[...info.items].sort((a,b)=>b.penalty-a.penalty);
+        let html=`<div class="t-title">${name}</div><div class="t-total">${info.freq} lượt · Tổng phạt: ${fmt(info.total)} đ</div>`;
+        items.forEach((it,i)=>{
+          const cntL=it.count>1?`<span class="cnt">${it.count} lượt</span>`:'';
+          const isZ=!it.days&&!it.penalty;
+          html+=`<div class="t-item"><div class="t-item-header" onclick="toggleItem(this)"><span>${it.name}${cntL}</span><span style="font-size:10px;margin-left:6px">▼</span></div><div class="t-item-content"><div>GT: <span class="vl">${fmt(it.price)} đ</span></div><div>`+(isZ?`<span class="zero">Chưa quá hạn</span>`:`<span class="dy">TB ${it.days} ngày</span> <span class="vl">${fmt(it.penalty)} đ</span>`)+`</div></div></div>`;
+        });
+        tip.innerHTML=html; tip.style.opacity=1; tip.style.pointerEvents='auto';
+        positionTip(tip,evt,evt.native.target);
+      } else scheduleHide('tip3');
+    }
+  }
+});
+const top1_3=products3[0];
+const byVal3=[...products3].sort((a,b)=>DATA3[b].total-DATA3[a].total);
+document.getElementById('insights3').innerHTML=[
+  {k:totalFreq3+' lô hàng',d:`Tổng số lượt ghi nhận KPC của Top 10 mặt hàng được ghi nhận nhiều nhất (bao gồm cả lượt chưa quá hạn`},
+  {k:SHORT3[top1_3],d:`Xuất hiện nhiều nhất: ${DATA3[top1_3].freq} lượt tại ${DATA3[top1_3].items.length} cửa hàng, tổng phạt ${fmt(DATA3[top1_3].total)} đ`},
+  {k:'Z120 100x100x1.80mm',d:`Chỉ 5 lượt nhưng tổng phạt cao nhất (508.618 đ), xếp hạng 8 về tần suất nhưng đứng đầu về giá trị tiền phạt`},
+  {k:'Các mặt hàng thép hộp phổ biến nhất',d:`Z080 30x60x1.20mm (10 lượt), 50x100x1.40mm (9 lượt), 40x80x1.20mm (8 lượt), được rải đều khắp hệ thống, cho thấy lỗi ở khâu đặt hàng/quản lý luân chuyển`}
+].map(i=>`<div class="insight"><div class="k">${i.k}</div><div class="d">${i.d}</div></div>`).join('');
+
+/* ===== SECTION 4: Province Table ===== */
+const maxPenalty=Math.max(...Object.values(DATA4_TINH).map(t=>t.total_penalty));
+const totalPenaltyAll=Object.values(DATA4_TINH).reduce((a,t)=>a+t.total_penalty,0);
+const tinhSorted=Object.keys(DATA4_TINH).sort((a,b)=>DATA4_TINH[b].total_penalty-DATA4_TINH[a].total_penalty);
+document.getElementById('prov-table').innerHTML=`
+<thead><tr>
+  <th>Tỉnh</th><th>Tiền phạt</th><th>% Tổng</th><th>CH</th><th>Lô</th><th>Tỷ lệ Số tiền Phạt/Gía trị HH</th>
+</tr></thead><tbody>
+`+tinhSorted.map(t=>{
+  const info=DATA4_TINH[t];
+  const pct=(info.total_penalty/totalPenaltyAll*100).toFixed(1);
+  const barW=Math.round(info.total_penalty/maxPenalty*100);
+  const ratio=(info.total_penalty/info.total_value*100).toFixed(2);
+  const isHigh=parseFloat(ratio)>10;
+  return `<tr>
+    <td><b>${t}</b><br><div style="margin-top:4px"><span class="prov-bar" style="width:${barW}%"></span></div></td>
+    <td style="font-weight:700;color:var(--maroon)">${fmt(info.total_penalty)} đ</td>
+    <td><span class="badge">${pct}%</span></td>
+    <td style="text-align:center">${info.n_stores}</td>
+    <td style="text-align:center">${info.n_items}</td>
+    <td style="color:${isHigh?'var(--maroon)':'#4a453d'};font-weight:${isHigh?700:400}">${ratio}%${isHigh?'':''}</td>
+  </tr>`;
+}).join('')+'</tbody>';
+
+/* ===== CHART 4: Aging ===== */
+const agingLabels=Object.keys(AGING_COUNTS);
+const agingColors=['#c8e6c9','#fff59d','#ffe0b2','#ffccbc','#ef9a9a','#8B100A'];
+const ctx4=document.getElementById('chart4').getContext('2d');
+new Chart(ctx4,{
+  type:'bar',
+  data:{labels:agingLabels,datasets:[
+    {label:'Số lô',data:Object.values(AGING_COUNTS),backgroundColor:agingColors,borderRadius:5,maxBarThickness:36,yAxisID:'y'},
+    {type:'line',label:'Tiền phạt (đ)',data:Object.values(AGING_VALUES),borderColor:'#8B100A',borderWidth:2,pointRadius:4,pointBackgroundColor:'#8B100A',fill:false,yAxisID:'y1',tension:0.3}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},
+    plugins:{legend:{display:true,position:'top',align:'end',labels:{boxWidth:12,font:{size:10}}},tooltip:{enabled:true,callbacks:{label:ctx=>{if(ctx.datasetIndex===0) return ` ${ctx.raw} lô`; return ` ${fmt(ctx.raw)} đ`;}} }},
+    scales:{
+      x:{grid:{display:false},ticks:{font:{size:10},color:'#4a453d',maxRotation:30}},
+      y:{grid:{color:'#eee3d5'},ticks:{stepSize:10,font:{size:10}},title:{display:true,text:'Số lô',color:'#6b6459',font:{size:10}},position:'left'},
+      y1:{grid:{display:false},ticks:{callback:v=>fmt(v/1000)+'k',font:{size:10}},title:{display:true,text:'Tiền phạt (đ)',color:'#8B100A',font:{size:10}},position:'right'}
+    }
+  }
+});
+document.getElementById('insights4').innerHTML=[
+  {k:'Có 58,5% tiền phạt từ >365 ngày',d:`Chỉ 29 lô (17,8% số lượng) nhưng tạo ra 3.112.537đ, cho thấy có các "lô hàng chết" tích lũy nhiều năm`},
+  {k:'43 lô có thời hạn từ 181–365 ngày',d:`Nhóm sắp bước vào vùng nguy hiểm >365 ngày, cần xử lý gấp trong Q3/2026 để tránh phạt cộng dồn lớn`},
+  {k:'25 lô mới (0 ngày)',d:`Chưa phát sinh phạt nhưng CH Sa Đéc chiếm phần lớn với tổng giá trị HH gần 31 triệu đồng`},
+  {k:'Sóc Trăng: 12,06% tỷ lệ Tiền phạt/Gía trị',d:`Tỷ lệ phạt/giá trị hàng hóa cao nhất trong 5 tỉnh, gấp đôi mức trung bình toàn hệ thống`}
+].map(i=>`<div class="insight"><div class="k">${i.k}</div><div class="d">${i.d}</div></div>`).join('');
+</script>
+</body>
+</html>
